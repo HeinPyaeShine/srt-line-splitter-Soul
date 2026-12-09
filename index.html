@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>SRT File Line Splitter — HeinPyaeShine</title>
+  <style>
+    :root {
+      --bg-page: #0b1120;
+      --bg-card: #131c31;
+      --bg-inner: #0f172a;
+      --bg-input: #131c31;
+      --bg-pill: #182238;
+      --bg-pill-hover: #22304d;
+      --border-card: #1e293b;
+      --border-input: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --green: #16a34a;
+      --green-bright: #22c55e;
+      --green-hover: #15803d;
+      --danger-bg: #2a1822;
+      --danger-border: #6b2737;
+      --danger-text: #f87171;
+      --danger-hover: #3a1f2d;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    body.theme-light {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-inner: #f8fafc;
+      --bg-input: #ffffff;
+      --bg-pill: #ffffff;
+      --bg-pill-hover: #e2e8f0;
+      --border-card: #e2e8f0;
+      --border-input: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --green: #16a34a;
+      --green-bright: #16a34a;
+      --green-hover: #15803d;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #dc2626;
+      --danger-hover: #fee2e2;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .offline-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-bright);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-toggle {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mini-toggle:hover {
+      color: var(--text-primary);
+      border-color: var(--border-input);
+    }
+
+    .main-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .card-subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .srt-header-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-input);
+      color: var(--text-primary);
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .srt-header-btn:hover {
+      border-color: var(--green-bright);
+      background: var(--bg-pill-hover);
+    }
+
+    .inner-panel {
+      background: var(--bg-inner);
+      border: 1px solid var(--border-card);
+      border-radius: 15px;
+      padding: 16px;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .from-srt-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--green-bright);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .from-srt-btn:hover {
+      text-decoration: underline;
+    }
+
+    .num-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-input);
+      color: var(--text-primary);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .num-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .num-input:focus {
+      border-color: var(--green-bright);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 15px;
+    }
+
+    .preset-pill {
+      flex: 1 0 auto;
+      min-width: 38px;
+      text-align: center;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-input);
+      color: var(--text-primary);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-pill:hover {
+      background: var(--bg-pill-hover);
+      border-color: var(--green-bright);
+    }
+
+    .preset-pill.is-active {
+      background: var(--green);
+      border-color: var(--green-bright);
+      color: #ffffff;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-calc {
+      background: var(--green);
+      border: none;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn-calc:hover {
+      background: var(--green-hover);
+    }
+
+    .btn-calc:active {
+      transform: scale(0.99);
+    }
+
+    .btn-clear {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-clear:hover {
+      background: var(--danger-hover);
+    }
+
+    .error-msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .result-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-card);
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .summary-badge {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--green-bright);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-copy {
+      background: var(--bg-card);
+      border: 1px solid var(--border-input);
+      color: var(--text-primary);
+      border-radius: 9px;
+      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-copy:hover {
+      border-color: var(--green-bright);
+      color: var(--green-bright);
+    }
+
+    .output-pre {
+      margin: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text-primary);
+      white-space: pre;
+      overflow-x: auto;
+      user-select: all;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .footer-credit {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer-credit a {
+      color: var(--green-bright);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer-credit a:hover {
+      text-decoration: underline;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      z-index: 999;
+      transition: opacity 0.25s ease;
+    }
+
+    @media (max-width: 440px) {
+      .main-card {
+        padding: 16px;
+      }
+      .inner-panel {
+        padding: 13px;
+      }
+      .input-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .card-title {
+        font-size: 16.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-bar">
+      <div class="brand-badge">
+        <span class="offline-dot"></span>
+        <span id="statusBadgeText">No VPN Required • Offline Ready</span>
+      </div>
+      <div class="top-controls">
+        <button type="button" id="langToggleBtn" class="mini-toggle">မြန်မာ</button>
+        <button type="button" id="themeToggleBtn" class="mini-toggle">Light</button>
+      </div>
+    </div>
+
+    <div class="main-card">
+      <div class="card-header">
+        <div>
+          <h1 id="titleText" class="card-title">SRT File Line Splitter</h1>
+          <p id="subtitleText" class="card-subtitle">Divide movie lines equally for translators</p>
+        </div>
+        <button type="button" id="srtHeaderBtn" class="srt-header-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+          <span id="srtBtnText">SRT File</span>
+        </button>
+      </div>
+
+      <div class="inner-panel">
+        <div class="input-grid">
+          <div>
+            <div class="field-header">
+              <label for="totalLinesInput" id="totalLabel" class="field-label">Total Lines</label>
+              <button type="button" id="fromSrtBtn" class="from-srt-btn">From .SRT</button>
+            </div>
+            <input
+              type="number"
+              id="totalLinesInput"
+              class="num-input"
+              min="1"
+              step="1"
+              inputmode="numeric"
+              placeholder="e.g. 540"
+            />
+          </div>
+
+          <div>
+            <div class="field-header">
+              <label for="translatorsInput" id="translatorsLabel" class="field-label">Translators (1–20)</label>
+            </div>
+            <input
+              type="number"
+              id="translatorsInput"
+              class="num-input"
+              min="1"
+              max="20"
+              step="1"
+              inputmode="numeric"
+              placeholder="e.g. 4"
+            />
+          </div>
+        </div>
+
+        <div id="presetRow" class="preset-row">
+          <button type="button" class="preset-pill" data-count="2">2</button>
+          <button type="button" class="preset-pill" data-count="3">3</button>
+          <button type="button" class="preset-pill" data-count="4">4</button>
+          <button type="button" class="preset-pill" data-count="5">5</button>
+          <button type="button" class="preset-pill" data-count="6">6</button>
+          <button type="button" class="preset-pill" data-count="8">8</button>
+          <button type="button" class="preset-pill" data-count="10">10</button>
+          <button type="button" class="preset-pill" data-count="15">15</button>
+          <button type="button" class="preset-pill" data-count="20">20</button>
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="calcBtn" class="btn-calc">Calculate</button>
+          <button type="button" id="clearBtn" class="btn-clear">Clear List</button>
+        </div>
+
+        <div id="errorBox" class="error-msg hidden"></div>
+
+        <div id="resultBox" class="result-box hidden">
+          <div class="result-header">
+            <span id="summaryBadge" class="summary-badge"></span>
+            <button type="button" id="copyBtn" class="btn-copy">Copy</button>
+          </div>
+          <pre id="outputPre" class="output-pre"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-credit">
+      By <strong>HeinPyaeShine</strong> •
+      <a href="https://t.me/hein_pyae_shine" target="_blank" rel="noopener noreferrer">@hein_pyae_shine</a>
+    </div>
+  </div>
+
+  <input type="file" id="srtFileInput" accept=".srt,text/plain" class="hidden" />
+
+  <script>
+    let currentLang = localStorage.getItem('hps_splitter_lang') === 'my' ? 'my' : 'en';
+    let currentTheme = localStorage.getItem('hps_splitter_theme') === 'light' ? 'light' : 'dark';
+
+    const TEXT = {
+      en: {
+        status: 'No VPN Required • Offline Ready',
+        langBtn: 'မြန်မာ',
+        themeDark: 'Dark',
+        themeLight: 'Light',
+        title: 'SRT File Line Splitter',
+        subtitle: 'Divide movie lines equally for translators',
+        srtBtn: 'SRT File',
+        totalLabel: 'Total Lines',
+        fromSrt: 'From .SRT',
+        translatorsLabel: 'Translators (1–20)',
+        calcBtn: 'Calculate',
+        clearBtn: 'Clear List',
+        copyBtn: 'Copy',
+        invalidTotal: 'Please enter a valid total line count (1 or more).',
+        invalidTranslators: 'Please enter between 1 and 20 translators.',
+        tooManyTranslators: 'Translators cannot exceed total lines.',
+        invalidSrt: 'Could not find valid subtitle lines in that .SRT file.',
+        loadedSrt: (n, name) => `Loaded ${n.toLocaleString()} lines from "${name}"`,
+        summary: (total, count, avg) => `${total.toLocaleString()} lines ÷ ${count} (${avg} lines/each)`,
+        copied: 'Distribution list copied to clipboard!',
+        cleared: 'Line splitter cleared.'
+      },
+      my: {
+        status: 'VPN မလိုအပ်ပါ • အော့ဖ်လိုင်းသုံးနိုင်သည်',
+        langBtn: 'English',
+        themeDark: 'Dark',
+        themeLight: 'Light',
+        title: 'SRT ဖိုင် လိုင်းခွဲဝေရန်',
+        subtitle: 'ရုပ်ရှင်စာတန်းလိုင်းများကို ဘာသာပြန်သူများထံ အညီအမျှခွဲဝေရန်',
+        srtBtn: 'SRT ဖိုင်',
+        totalLabel: 'စုစုပေါင်း လိုင်း',
+        fromSrt: '.SRT မှယူမည်',
+        translatorsLabel: 'ဘာသာပြန်သူ (၁–၂၀)',
+        calcBtn: 'တွက်ချက်မည်',
+        clearBtn: 'စာရင်းရှင်းမည်',
+        copyBtn: 'ကူးယူမည်',
+        invalidTotal: 'စုစုပေါင်း လိုင်းအရေအတွက် မှန်ကန်စွာ ထည့်သွင်းပါ (၁ နှင့်အထက်)။',
+        invalidTranslators: 'ဘာသာပြန်သူ အရေအတွက် ၁ မှ ၂၀ အတွင်း ထည့်သွင်းပါ။',
+        tooManyTranslators: 'ဘာသာပြန်သူ အရေအတွက်သည် စုစုပေါင်းလိုင်းထက် မများရပါ။',
+        invalidSrt: '.SRT ဖိုင်အတွင်း စာတန်းလိုင်းများ ရှာမတွေ့ပါ။',
+        loadedSrt: (n, name) => `"${name}" မှ လိုင်းပေါင်း ${n.toLocaleString()} ရယူပြီးပါပြီ။`,
+        summary: (total, count, avg) => `စုစုပေါင်း ${total.toLocaleString()} လိုင်း ÷ ${count} ဦး (တစ်ဦးလျှင် ~${avg} လိုင်း)`,
+        copied: 'လိုင်းခွဲဝေမှု စာရင်းကို ကူးယူပြီးပါပြီ!',
+        cleared: 'လိုင်းခွဲဝေမှု စာရင်း ရှင်းလင်းပြီးပါပြီ။'
+      }
+    };
+
+    const t = (key, ...args) => {
+      const val = TEXT[currentLang][key];
+      return typeof val === 'function' ? val(...args) : val;
+    };
+
+    const els = {
+      statusBadgeText: document.getElementById('statusBadgeText'),
+      langToggleBtn: document.getElementById('langToggleBtn'),
+      themeToggleBtn: document.getElementById('themeToggleBtn'),
+      titleText: document.getElementById('titleText'),
+      subtitleText: document.getElementById('subtitleText'),
+      srtHeaderBtn: document.getElementById('srtHeaderBtn'),
+      srtBtnText: document.getElementById('srtBtnText'),
+      totalLabel: document.getElementById('totalLabel'),
+      fromSrtBtn: document.getElementById('fromSrtBtn'),
+      totalLinesInput: document.getElementById('totalLinesInput'),
+      translatorsLabel: document.getElementById('translatorsLabel'),
+      translatorsInput: document.getElementById('translatorsInput'),
+      presetRow: document.getElementById('presetRow'),
+      calcBtn: document.getElementById('calcBtn'),
+      clearBtn: document.getElementById('clearBtn'),
+      errorBox: document.getElementById('errorBox'),
+      resultBox: document.getElementById('resultBox'),
+      summaryBadge: document.getElementById('summaryBadge'),
+      copyBtn: document.getElementById('copyBtn'),
+      outputPre: document.getElementById('outputPre'),
+      srtFileInput: document.getElementById('srtFileInput')
+    };
+
+    function showToast(msg) {
+      const div = document.createElement('div');
+      div.className = 'toast';
+      div.textContent = msg;
+      document.body.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        setTimeout(() => div.remove(), 250);
+      }, 2400);
+    }
+
+    function applyTheme(theme) {
+      currentTheme = theme === 'light' ? 'light' : 'dark';
+      localStorage.setItem('hps_splitter_theme', currentTheme);
+      document.body.classList.toggle('theme-light', currentTheme === 'light');
+      els.themeToggleBtn.textContent = currentTheme === 'light' ? t('themeDark') : t('themeLight');
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = currentTheme === 'light' ? '#f1f5f9' : '#0b1120';
+    }
+
+    function applyLang(lang) {
+      currentLang = lang === 'my' ? 'my' : 'en';
+      localStorage.setItem('hps_splitter_lang', currentLang);
+      document.documentElement.lang = currentLang;
+
+      els.statusBadgeText.textContent = t('status');
+      els.langToggleBtn.textContent = t('langBtn');
+      els.themeToggleBtn.textContent = currentTheme === 'light' ? t('themeDark') : t('themeLight');
+      els.titleText.textContent = t('title');
+      els.subtitleText.textContent = t('subtitle');
+      els.srtBtnText.textContent = t('srtBtn');
+      els.totalLabel.textContent = t('totalLabel');
+      els.fromSrtBtn.textContent = t('fromSrt');
+      els.translatorsLabel.textContent = t('translatorsLabel');
+      els.calcBtn.textContent = t('calcBtn');
+      els.clearBtn.textContent = t('clearBtn');
+      els.copyBtn.textContent = t('copyBtn');
+
+      if (!els.resultBox.classList.contains('hidden')) {
+        calculateSplit();
+      }
+    }
+
+    function extractSrtLineCount(rawText) {
+      const cleaned = rawText.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+      const lines = cleaned.split('\n');
+      let maxCueNumber = 0;
+      let timestampCount = 0;
+
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].includes('-->')) {
+          timestampCount++;
+          const prevLine = (lines[i - 1] || '').trim();
+          if (/^\d+$/.test(prevLine)) {
+            const cueNum = parseInt(prevLine, 10);
+            if (cueNum > maxCueNumber) maxCueNumber = cueNum;
+          }
+        }
+      }
+
+      return maxCueNumber > 0 ? maxCueNumber : timestampCount;
+    }
+
+    function syncPresetPills() {
+      const val = String(els.translatorsInput.value || '').trim();
+      els.presetRow.querySelectorAll('.preset-pill').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.count === val);
+      });
+    }
+
+    function showError(msg) {
+      els.errorBox.textContent = msg;
+      els.errorBox.classList.remove('hidden');
+      els.resultBox.classList.add('hidden');
+    }
+
+    function calculateSplit() {
+      els.errorBox.classList.add('hidden');
+
+      const totalLines = Number(els.totalLinesInput.value);
+      const translators = Number(els.translatorsInput.value);
+
+      if (!Number.isInteger(totalLines) || totalLines < 1) {
+        showError(t('invalidTotal'));
+        els.totalLinesInput.focus();
+        return;
+      }
+
+      if (!Number.isInteger(translators) || translators < 1 || translators > 20) {
+        showError(t('invalidTranslators'));
+        els.translatorsInput.focus();
+        return;
+      }
+
+      if (translators > totalLines) {
+        showError(t('tooManyTranslators'));
+        els.translatorsInput.focus();
+        return;
+      }
+
+      const baseCount = Math.floor(totalLines / translators);
+      const remainder = totalLines % translators;
+      const rows = [];
+      let cursor = 1;
+
+      for (let i = 0; i < translators; i++) {
+        const share = baseCount + (i < remainder ? 1 : 0);
+        const start = cursor;
+        const end = cursor + share - 1;
+        const rangeLabel = `${start}-${end}`.padEnd(11, ' ');
+        rows.push(`${rangeLabel}@`);
+        cursor = end + 1;
+      }
+
+      const avgDisplay = remainder === 0 ? `${baseCount}` : `${baseCount}–${baseCount + 1}`;
+      els.summaryBadge.textContent = t('summary', totalLines, translators, avgDisplay);
+      els.outputPre.textContent = rows.join('\n');
+      els.resultBox.classList.remove('hidden');
+    }
+
+    function clearAll() {
+      els.totalLinesInput.value = '';
+      els.translatorsInput.value = '';
+      syncPresetPills();
+      els.errorBox.classList.add('hidden');
+      els.resultBox.classList.add('hidden');
+      els.outputPre.textContent = '';
+      showToast(t('cleared'));
+    }
+
+    // Event Listeners
+    els.srtHeaderBtn.addEventListener('click', () => els.srtFileInput.click());
+    els.fromSrtBtn.addEventListener('click', () => els.srtFileInput.click());
+
+    els.srtFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+
+      const text = await file.text();
+      const total = extractSrtLineCount(text);
+
+      if (total < 1) {
+        showError(t('invalidSrt'));
+        return;
+      }
+
+      els.errorBox.classList.add('hidden');
+      els.totalLinesInput.value = total;
+      showToast(t('loadedSrt', total, file.name));
+
+      if (els.translatorsInput.value) {
+        calculateSplit();
+      } else {
+        els.translatorsInput.focus();
+      }
+    });
+
+    els.presetRow.addEventListener('click', (e) => {
+      const pill = e.target.closest('.preset-pill');
+      if (!pill) return;
+      els.translatorsInput.value = pill.dataset.count;
+      syncPresetPills();
+      if (els.totalLinesInput.value) {
+        calculateSplit();
+      } else {
+        els.totalLinesInput.focus();
+      }
+    });
+
+    els.translatorsInput.addEventListener('input', syncPresetPills);
+    els.translatorsInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        calculateSplit();
+      }
+    });
+
+    els.totalLinesInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!els.translatorsInput.value) {
+          els.translatorsInput.focus();
+        } else {
+          calculateSplit();
+        }
+      }
+    });
+
+    els.calcBtn.addEventListener('click', calculateSplit);
+    els.clearBtn.addEventListener('click', clearAll);
+
+    els.copyBtn.addEventListener('click', async () => {
+      const text = els.outputPre.textContent || '';
+      if (!text) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand('copy');
+          area.remove();
+        }
+        showToast(t('copied'));
+      } catch {
+        showToast('Could not copy');
+      }
+    });
+
+    els.themeToggleBtn.addEventListener('click', () => {
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    });
+
+    els.langToggleBtn.addEventListener('click', () => {
+      applyLang(currentLang === 'en' ? 'my' : 'en');
+    });
+
+    applyTheme(currentTheme);
+    applyLang(currentLang);
+  </script>
+</body>
+</html>
